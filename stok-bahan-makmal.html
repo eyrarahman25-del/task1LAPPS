@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Web App Stok Bahan Makmal</title>
+<style>
+  :root{
+    --primary:#2563eb;
+    --primary-dark:#1d4ed8;
+    --bg:#f3f4f6;
+    --card:#ffffff;
+    --success:#16a34a;
+    --success-bg:#dcfce7;
+    --warning:#f97316;
+    --warning-bg:#fff7ed;
+    --danger:#ef4444;
+    --danger-bg:#fee2e2;
+    --text:#111827;
+    --text-muted:#6b7280;
+    --border:#e5e7eb;
+    --radius:14px;
+    --shadow:0 2px 10px rgba(17,24,39,0.06);
+    --shadow-hover:0 6px 20px rgba(17,24,39,0.10);
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.5;
+  }
+
+  .container{
+    max-width:1100px;
+    margin:0 auto;
+    padding:24px 20px 60px;
+  }
+
+  /* HEADER */
+  header{
+    text-align:center;
+    padding:32px 16px 24px;
+  }
+
+  header h1{
+    margin:0 0 12px;
+    font-size:clamp(1.4rem, 3vw, 2rem);
+    color:var(--primary-dark);
+  }
+
+  .badge-simulasi{
+    display:inline-block;
+    background:var(--warning-bg);
+    color:#9a3412;
+    border:1px solid #fdba74;
+    padding:6px 14px;
+    border-radius:999px;
+    font-size:0.85rem;
+    font-weight:600;
+  }
+
+  /* STAT CARDS */
+  .stats-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:16px;
+    margin:28px 0;
+  }
+
+  .stat-card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:20px;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    transition:box-shadow .2s ease, transform .2s ease;
+  }
+  .stat-card:hover{
+    box-shadow:var(--shadow-hover);
+    transform:translateY(-2px);
+  }
+
+  .stat-icon{
+    font-size:2rem;
+    width:56px;
+    height:56px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:12px;
+  }
+  .stat-icon.total{background:#dbeafe;}
+  .stat-icon.attn{background:var(--danger-bg);}
+
+  .stat-info .stat-value{
+    font-size:1.8rem;
+    font-weight:700;
+  }
+  .stat-info .stat-label{
+    color:var(--text-muted);
+    font-size:0.9rem;
+  }
+
+  /* SECTION */
+  section{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:20px;
+    margin-bottom:22px;
+  }
+
+  section h2{
+    margin:0 0 16px;
+    font-size:1.1rem;
+    color:var(--text);
+  }
+
+  /* CONTROLS */
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    align-items:center;
+    margin-bottom:20px;
+  }
+
+  .filter-btns{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .filter-btn{
+    border:1px solid var(--border);
+    background:var(--card);
+    color:var(--text);
+    padding:9px 18px;
+    border-radius:999px;
+    font-size:0.9rem;
+    cursor:pointer;
+    transition:all .15s ease;
+    font-weight:600;
+  }
+
+  .filter-btn:hover{
+    border-color:var(--primary);
+  }
+
+  .filter-btn.active{
+    background:var(--primary);
+    border-color:var(--primary);
+    color:#fff;
+  }
+
+  .filter-btn:focus-visible,
+  .search-input:focus-visible,
+  button:focus-visible{
+    outline:3px solid var(--primary-dark);
+    outline-offset:2px;
+  }
+
+  .search-input{
+    flex:1;
+    min-width:200px;
+    padding:10px 14px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    font-size:0.9rem;
+    background:var(--bg);
+  }
+
+  .search-input:focus{
+    background:var(--card);
+  }
+
+  /* TABLE */
+  .table-wrap{
+    overflow-x:auto;
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    min-width:600px;
+  }
+
+  thead th{
+    text-align:left;
+    font-size:0.82rem;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    color:var(--text-muted);
+    padding:10px 12px;
+    border-bottom:2px solid var(--border);
+  }
+
+  tbody td{
+    padding:12px;
+    border-bottom:1px solid var(--border);
+    font-size:0.92rem;
+  }
+
+  tbody tr{
+    transition:background .15s ease;
+  }
+
+  tbody tr:hover{
+    background:#f8fafc;
+  }
+
+  tbody tr.row-attention{
+    background:var(--danger-bg);
+  }
+  tbody tr.row-attention:hover{
+    background:#fdd8d8;
+  }
+
+  .status-badge{
+    display:inline-block;
+    padding:5px 12px;
+    border-radius:999px;
+    font-size:0.8rem;
+    font-weight:700;
+  }
+  .status-badge.ok{
+    background:var(--success-bg);
+    color:var(--success);
+  }
+  .status-badge.attn{
+    background:var(--danger-bg);
+    color:var(--danger);
+  }
+
+  .empty-row td{
+    text-align:center;
+    color:var(--text-muted);
+    padding:24px;
+  }
+
+  /* CATEGORY SUMMARY */
+  .category-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:12px;
+  }
+
+  .category-chip{
+    background:var(--bg);
+    border-radius:12px;
+    padding:14px;
+    text-align:center;
+  }
+  .category-chip .cat-name{
+    font-size:0.85rem;
+    color:var(--text-muted);
+    margin-bottom:4px;
+  }
+  .category-chip .cat-count{
+    font-size:1.4rem;
+    font-weight:700;
+    color:var(--primary-dark);
+  }
+
+  /* CHART */
+  .chart-wrap{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+
+  .chart-item{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+
+  .chart-label{
+    display:flex;
+    justify-content:space-between;
+    font-size:0.85rem;
+    font-weight:600;
+  }
+  .chart-label .chart-sub{
+    color:var(--text-muted);
+    font-weight:400;
+  }
+
+  .bar-track{
+    position:relative;
+    background:var(--bg);
+    border-radius:8px;
+    height:22px;
+    overflow:visible;
+  }
+
+  .bar-fill{
+    height:100%;
+    border-radius:8px;
+    background:linear-gradient(90deg, var(--primary), var(--primary-dark));
+    width:0%;
+    transition:width 1s cubic-bezier(.16,.85,.32,1);
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    padding-right:8px;
+    color:#fff;
+    font-size:0.75rem;
+    font-weight:700;
+    min-width:2px;
+  }
+
+  .bar-fill.attn{
+    background:linear-gradient(90deg, #fb923c, var(--danger));
+  }
+
+  .min-marker{
+    position:absolute;
+    top:-4px;
+    bottom:-4px;
+    width:2px;
+    background:var(--text);
+    opacity:0.55;
+  }
+  .min-marker::after{
+    content:'Min';
+    position:absolute;
+    top:-16px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:0.65rem;
+    color:var(--text-muted);
+    white-space:nowrap;
+  }
+
+  /* STOCK SUMMARY */
+  .summary-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    gap:14px;
+  }
+  .summary-item{
+    background:var(--bg);
+    border-radius:12px;
+    padding:14px;
+    text-align:center;
+  }
+  .summary-item .s-label{
+    font-size:0.8rem;
+    color:var(--text-muted);
+    margin-bottom:4px;
+  }
+  .summary-item .s-value{
+    font-size:1.3rem;
+    font-weight:700;
+  }
+
+  footer{
+    text-align:center;
+    padding:24px 16px;
+    color:var(--text-muted);
+    font-size:0.85rem;
+  }
+  footer p{margin:4px 0;}
+
+  /* RESPONSIVE */
+  @media (max-width: 640px){
+    .stats-grid{
+      grid-template-columns:1fr;
+    }
+    .controls{
+      flex-direction:column;
+      align-items:stretch;
+    }
+    .filter-btns{
+      justify-content:stretch;
+    }
+    .filter-btn{
+      flex:1;
+      text-align:center;
+    }
+    .search-input{
+      width:100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>🧪 Mini Web App Stok Bahan Makmal</h1>
+    <span class="badge-simulasi">⚠️ Data Simulasi untuk Latihan Sahaja</span>
+  </header>
+
+  <!-- KAD STATISTIK -->
+  <div class="stats-grid" id="statsGrid" aria-label="Statistik ringkas"></div>
+
+  <!-- PENAPIS & CARIAN -->
+  <section aria-label="Penapis dan carian">
+    <div class="controls">
+      <div class="filter-btns" id="filterBtns" role="group" aria-label="Penapis status bahan"></div>
+      <input
+        type="text"
+        id="searchInput"
+        class="search-input"
+        placeholder="Cari nama bahan..."
+        aria-label="Cari nama bahan"
+      >
+    </div>
+  </section>
+
+  <!-- JADUAL -->
+  <section aria-label="Jadual stok bahan makmal">
+    <h2>📋 Senarai Bahan</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Bahan</th>
+            <th>Kategori</th>
+            <th>Kuantiti</th>
+            <th>Unit</th>
+            <th>Paras Minimum</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- RINGKASAN KATEGORI -->
+  <section aria-label="Ringkasan mengikut kategori">
+    <h2>🗂️ Ringkasan Mengikut Kategori</h2>
+    <div class="category-grid" id="categoryGrid"></div>
+  </section>
+
+  <!-- GRAF -->
+  <section aria-label="Graf bar kuantiti bahan">
+    <h2>📊 Graf Kuantiti vs Paras Minimum</h2>
+    <div class="chart-wrap" id="chartWrap"></div>
+  </section>
+
+  <!-- RINGKASAN STOK -->
+  <section aria-label="Ringkasan keseluruhan stok">
+    <h2>📈 Ringkasan Stok</h2>
+    <div class="summary-grid" id="summaryGrid"></div>
+  </section>
+
+</div>
+
+<footer>
+  <p><strong>Mini Web App Stok Bahan Makmal</strong></p>
+  <p>Data Simulasi untuk Latihan Sahaja</p>
+  <p>Dijana menggunakan HTML, CSS dan JavaScript</p>
+</footer>
+
+<script>
+  // ================================
+  // SATU-SATUNYA SUMBER DATA
+  // ================================
+  const data = [
+    { nama: "Reagen Hematologi", kategori: "Reagen", kuantiti: 12, unit: "botol", parasMinimum: 5 },
+    { nama: "Larutan Buffer", kategori: "Larutan", kuantiti: 3, unit: "botol", parasMinimum: 5 },
+    { nama: "Tiub EDTA", kategori: "Bahan Guna Habis", kuantiti: 18, unit: "pek", parasMinimum: 10 },
+    { nama: "Kit Ujian Rapid", kategori: "Kit Diagnostik", kuantiti: 4, unit: "kotak", parasMinimum: 6 },
+    { nama: "Minyak Imersi", kategori: "Reagen", kuantiti: 2, unit: "botol", parasMinimum: 3 },
+    { nama: "Slaid Kaca", kategori: "Bahan Guna Habis", kuantiti: 25, unit: "kotak", parasMinimum: 10 },
+    { nama: "Pewarna Giemsa", kategori: "Reagen", kuantiti: 7, unit: "botol", parasMinimum: 4 },
+    { nama: "Bekas Sampel", kategori: "Bekas", kuantiti: 6, unit: "pek", parasMinimum: 8 }
+  ];
+
+  // Keadaan aplikasi (state)
+  let currentFilter = "semua";   // "semua" | "perhatian"
+  let currentSearch = "";
+
+  // ================================
+  // FUNGSI LOGIK
+  // ================================
+
+  // Tentukan status sesuatu bahan
+  function getStatus(item){
+    return item.kuantiti < item.parasMinimum ? "Perlu Perhatian" : "Mencukupi";
+  }
+
+  // Dapatkan data yang telah ditapis mengikut penapis + carian
+  function getFilteredData(){
+    return data.filter(item => {
+      const status = getStatus(item);
+      const matchFilter = currentFilter === "semua" || status === "Perlu Perhatian";
+      const matchSearch = item.nama.toLowerCase().includes(currentSearch.toLowerCase());
+      return matchFilter && matchSearch;
+    });
+  }
+
+  // ================================
+  // FUNGSI RENDER
+  // ================================
+
+  // 1. Kad Statistik
+  function renderStats(){
+    const jumlahKeseluruhan = data.length;
+    const jumlahPerhatian = data.filter(item => getStatus(item) === "Perlu Perhatian").length;
+
+    const statsGrid = document.getElementById("statsGrid");
+    statsGrid.innerHTML = `
+      <div class="stat-card">
+        <div class="stat-icon total">📦</div>
+        <div class="stat-info">
+          <div class="stat-value">${jumlahKeseluruhan}</div>
+          <div class="stat-label">Jumlah Keseluruhan</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon attn">⚠️</div>
+        <div class="stat-info">
+          <div class="stat-value">${jumlahPerhatian}</div>
+          <div class="stat-label">Perlu Perhatian</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // 2. Penapis (butang)
+  function renderFilters(){
+    const filterBtns = document.getElementById("filterBtns");
+    const filters = [
+      { key: "semua", label: "Semua Bahan" },
+      { key: "perhatian", label: "Perlu Perhatian" }
+    ];
+
+    filterBtns.innerHTML = filters.map(f => `
+      <button
+        class="filter-btn ${currentFilter === f.key ? 'active' : ''}"
+        data-filter="${f.key}"
+        aria-pressed="${currentFilter === f.key}"
+      >${f.label}</button>
+    `).join("");
+
+    // Lampirkan event listener selepas render
+    filterBtns.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        renderApp();
+      });
+    });
+  }
+
+  // 3. Medan carian
+  function renderSearch(){
+    const searchInput = document.getElementById("searchInput");
+    // Elak lampir event berulang kali & kekalkan fokus/nilai semasa taip
+    if (searchInput.value !== currentSearch){
+      searchInput.value = currentSearch;
+    }
+    searchInput.oninput = (e) => {
+      currentSearch = e.target.value;
+      renderApp();
+    };
+  }
+
+  // 4. Jadual
+  function renderTable(){
+    const tableBody = document.getElementById("tableBody");
+    const filtered = getFilteredData();
+
+    if (filtered.length === 0){
+      tableBody.innerHTML = `
+        <tr class="empty-row">
+          <td colspan="6">Tiada rekod dijumpai.</td>
+        </tr>
+      `;
+      return;
+    }
+
+    tableBody.innerHTML = filtered.map(item => {
+      const status = getStatus(item);
+      const isAttn = status === "Perlu Perhatian";
+      return `
+        <tr class="${isAttn ? 'row-attention' : ''}">
+          <td>${item.nama}</td>
+          <td>${item.kategori}</td>
+          <td>${item.kuantiti}</td>
+          <td>${item.unit}</td>
+          <td>${item.parasMinimum}</td>
+          <td>
+            <span class="status-badge ${isAttn ? 'attn' : 'ok'}">
+              ${status}
+            </span>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // 5. Ringkasan Kategori
+  function renderCategorySummary(){
+    const categoryGrid = document.getElementById("categoryGrid");
+
+    // Kira bilangan bahan mengikut kategori secara automatik
+    const counts = {};
+    data.forEach(item => {
+      counts[item.kategori] = (counts[item.kategori] || 0) + 1;
+    });
+
+    categoryGrid.innerHTML = Object.entries(counts).map(([kategori, jumlah]) => `
+      <div class="category-chip">
+        <div class="cat-name">${kategori}</div>
+        <div class="cat-count">${jumlah}</div>
+      </div>
+    `).join("");
+  }
+
+  // 6. Graf Bar Dinamik (HTML + CSS + JS sahaja)
+  function renderChart(){
+    const chartWrap = document.getElementById("chartWrap");
+    const filtered = getFilteredData();
+
+    if (filtered.length === 0){
+      chartWrap.innerHTML = `<p style="color:var(--text-muted)">Tiada data untuk dipaparkan.</p>`;
+      return;
+    }
+
+    // Skala automatik berdasarkan nilai maksimum (kuantiti atau paras minimum)
+    const maxValue = Math.max(...filtered.map(i => Math.max(i.kuantiti, i.parasMinimum)));
+
+    chartWrap.innerHTML = filtered.map(item => {
+      const isAttn = getStatus(item) === "Perlu Perhatian";
+      const barPercent = (item.kuantiti / maxValue) * 100;
+      const minPercent = (item.parasMinimum / maxValue) * 100;
+
+      return `
+        <div class="chart-item">
+          <div class="chart-label">
+            <span>${item.nama}</span>
+            <span class="chart-sub">Kuantiti: ${item.kuantiti} ${item.unit} · Min: ${item.parasMinimum}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill ${isAttn ? 'attn' : ''}" style="width:${barPercent}%">${item.kuantiti}</div>
+            <div class="min-marker" style="left:${minPercent}%"></div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // Animasi: paksa reflow supaya transisi width berjalan pada setiap render
+    requestAnimationFrame(() => {
+      chartWrap.querySelectorAll(".bar-fill").forEach(bar => {
+        const w = bar.style.width;
+        bar.style.width = "0%";
+        requestAnimationFrame(() => {
+          bar.style.width = w;
+        });
+      });
+    });
+  }
+
+  // 7. Ringkasan Stok
+  function renderSummary(){
+    const summaryGrid = document.getElementById("summaryGrid");
+
+    const jumlahUnit = data.reduce((sum, item) => sum + item.kuantiti, 0);
+    const purata = (jumlahUnit / data.length).toFixed(1);
+    const stokTertinggi = data.reduce((max, item) => item.kuantiti > max.kuantiti ? item : max, data[0]);
+    const stokTerendah = data.reduce((min, item) => item.kuantiti < min.kuantiti ? item : min, data[0]);
+
+    summaryGrid.innerHTML = `
+      <div class="summary-item">
+        <div class="s-label">Jumlah Unit Keseluruhan</div>
+        <div class="s-value">${jumlahUnit}</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Purata Kuantiti</div>
+        <div class="s-value">${purata}</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Stok Tertinggi</div>
+        <div class="s-value">${stokTertinggi.nama} (${stokTertinggi.kuantiti})</div>
+      </div>
+      <div class="summary-item">
+        <div class="s-label">Stok Terendah</div>
+        <div class="s-value">${stokTerendah.nama} (${stokTerendah.kuantiti})</div>
+      </div>
+    `;
+  }
+
+  // ================================
+  // FUNGSI UTAMA — RENDER SEMUA
+  // ================================
+  function renderApp(){
+    renderStats();
+    renderFilters();
+    renderSearch();
+    renderTable();
+    renderCategorySummary();
+    renderChart();
+    renderSummary();
+  }
+
+  // Mulakan aplikasi
+  renderApp();
+</script>
+
+</body>
+</html>
